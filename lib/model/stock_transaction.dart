@@ -1,7 +1,7 @@
 class StockTransaction {
   final String id;
   final String productId;
-  final String type; // 'in' atau 'out'
+  final String type;
   final int quantity;
   final DateTime createdAt;
 
