@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import '../data/repositori_inventaris.dart';
 import '../model/category.dart';
 import '../model/product.dart';
-import '../model/stock_transaction.dart';
+import '../model/stockTransaction.dart';
 import '../model/supplier.dart';
 
 class InventarisNotifier extends ChangeNotifier {
@@ -10,26 +10,37 @@ class InventarisNotifier extends ChangeNotifier {
 
   InventarisNotifier(this._repositori);
 
-  bool _memuat = false;
-  bool _gagal = false;
+  bool _sedangMemuat = false;
+  bool _sedangMenyimpan = false;
   bool _ditutup = false;
+
+  String? _pesanGagal;
+  String? _pesanSukses;
 
   List<Product> _produk = [];
   List<Category> _kategori = [];
   List<Supplier> _pemasok = [];
   List<StockTransaction> _transaksi = [];
 
-  bool get memuat => _memuat;
-  bool get gagal => _gagal;
+  bool get sedangMemuat => _sedangMemuat;
+  bool get sedangMenyimpan => _sedangMenyimpan;
+  String? get pesanGagal => _pesanGagal;
+  String? get pesanSukses => _pesanSukses;
 
   List<Product> get produk => List.unmodifiable(_produk);
   List<Category> get kategori => List.unmodifiable(_kategori);
   List<Supplier> get pemasok => List.unmodifiable(_pemasok);
   List<StockTransaction> get transaksi => List.unmodifiable(_transaksi);
 
+  void bersihkanPesan() {
+    _pesanGagal = null;
+    _pesanSukses = null;
+    notifyListeners();
+  }
+
   Future<void> muatData() async {
-    _memuat = true;
-    _gagal = false;
+    _sedangMemuat = true;
+    _pesanGagal = null;
     notifyListeners();
 
     try {
@@ -37,10 +48,10 @@ class InventarisNotifier extends ChangeNotifier {
       _kategori = await _repositori.ambilKategori();
       _pemasok = await _repositori.ambilPemasok();
       _transaksi = await _repositori.ambilTransaksi();
-    } catch (_) {
-      _gagal = true;
+    } on Object {
+      _pesanGagal = 'Data inventaris gagal dimuat. Coba lagi.';
     } finally {
-      _memuat = false;
+      _sedangMemuat = false;
       if (!_ditutup) {
         notifyListeners();
       }
@@ -51,5 +62,97 @@ class InventarisNotifier extends ChangeNotifier {
   void dispose() {
     _ditutup = true;
     super.dispose();
+  }
+
+  // CRUD Produk
+  Future<bool> tambahProduk(Product baru) async {
+    if (_sedangMenyimpan) return false;
+
+    final namaBersih = baru.name.trim();
+    if (namaBersih.length < 3) {
+      _pesanGagal = 'Nama barang minimal 3 karakter.';
+      _pesanSukses = null;
+      notifyListeners();
+      return false;
+    }
+
+    _sedangMenyimpan = true;
+    _pesanGagal = null;
+    _pesanSukses = null;
+    notifyListeners();
+
+    try {
+      final itemValid = baru.copyWith(name: namaBersih);
+      final daftarBaru = [..._produk, itemValid];
+      await _repositori.simpanProduk(daftarBaru);
+
+      _produk = daftarBaru;
+      _pesanSukses = 'Barang "$namaBersih" berhasil disimpan.';
+      return true;
+    } on Object {
+      _pesanGagal = 'Barang gagal disimpan. Coba lagi.';
+      return false;
+    } finally {
+      _sedangMenyimpan = false;
+      if (!_ditutup) {
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<bool> ubahProduk(Product diperbarui) async {
+    if (_sedangMenyimpan) return false;
+
+    final indeks = _produk.indexWhere((p) => p.id == diperbarui.id);
+    if (indeks == -1) return false;
+
+    _sedangMenyimpan = true;
+    _pesanGagal = null;
+    _pesanSukses = null;
+    notifyListeners();
+
+    try {
+      final daftarBaru = List<Product>.from(_produk);
+      daftarBaru[indeks] = diperbarui;
+      await _repositori.simpanProduk(daftarBaru);
+
+      _produk = daftarBaru;
+      _pesanSukses = 'Data barang berhasil diperbarui.';
+      return true;
+    } on Object {
+      _pesanGagal = 'Perubahan gagal disimpan. Coba lagi.';
+      return false;
+    } finally {
+      _sedangMenyimpan = false;
+      if (!_ditutup) {
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<bool> hapusProduk(String id) async {
+    if (_sedangMenyimpan) return false;
+
+    _sedangMenyimpan = true;
+    _pesanGagal = null;
+    notifyListeners();
+
+    try {
+      final daftarBaru = _produk.where((p) => p.id != id).toList();
+      await _repositori.simpanProduk(daftarBaru);
+
+      _produk = daftarBaru;
+      _pesanSukses = 'Barang berhasil dihapus.';
+      return true;
+    } on Object {
+      _pesanGagal = 'Barang gagal dihapus.';
+      return false;
+    } finally {
+      _sedangMenyimpan = false;
+      if (!_ditutup) {
+        notifyListeners();
+      }
+    }
+ 
   }
 }
