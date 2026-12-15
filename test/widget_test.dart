@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventaris/data/repositori_inventaris.dart';
-import 'package:inventaris/model/Category.dart';
-import 'package:inventaris/model/Product.dart';
-import 'package:inventaris/model/Supplier.dart';
+import 'package:inventaris/model/category.dart';
+import 'package:inventaris/model/product.dart';
+import 'package:inventaris/model/supplier.dart';
 import 'package:inventaris/model/stock_transaction.dart';
 import 'package:inventaris/state/inventaris_notifier.dart';
 import 'package:inventaris/view/daftar_produk_screen.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../model/Supplier.dart';
+import '../model/supplier.dart';
 import '../state/inventaris_notifier.dart';
 
 class SupplierLayar extends StatelessWidget {

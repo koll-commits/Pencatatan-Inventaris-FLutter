@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../model/Product.dart';
+import '../model/product.dart';
 import '../state/inventaris_notifier.dart';
 
 class TransaksiLayar extends StatelessWidget {
@@ -31,9 +31,9 @@ class TransaksiLayar extends StatelessWidget {
 
     if (hasil != null) {
       await notifier.catatTransaksi(
-        product: hasil['product'] as Product,
-        type: hasil['type'] as String,
-        quantity: hasil['quantity'] as int,
+        productId: (hasil['product'] as Product).id,
+        tipe: hasil['type'] as String,
+        jumlah: hasil['quantity'] as int,
       );
     }
   }

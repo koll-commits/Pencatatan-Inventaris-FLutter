@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../model/Category.dart';
-import '../model/Product.dart';
+import '../model/category.dart';
+import '../model/product.dart';
 import '../state/inventaris_notifier.dart';
 import 'widget/daftar_produk.dart';
 
@@ -110,8 +110,8 @@ class _DaftarProdukLayarState extends State<DaftarProdukLayar> {
               ),
               Expanded(
                 child: IsiDaftarProduk(
-                  memuat: notifier.memuat,
-                  gagal: notifier.gagal,
+                  memuat: notifier.sedangMemuat,
+                  gagal: notifier.pesanGagal != null,
                   daftar: produkTampil,
                   namaKategori: (id) => _namaKategori(notifier.kategori, id),
                   onCobaLagi: notifier.muatData,
@@ -131,7 +131,7 @@ class _DaftarProdukLayarState extends State<DaftarProdukLayar> {
             ],
           ),
           floatingActionButton: FloatingActionButton(
-            onPressed: (!notifier.memuat && !notifier.gagal)
+            onPressed: (!notifier.sedangMemuat && notifier.pesanGagal == null)
                 ? () => _bukaFormProduk(context, notifier.kategori)
                 : null,
             child: const Icon(Icons.add),

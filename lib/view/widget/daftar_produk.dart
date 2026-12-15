@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../model/Product.dart';
+import '../../model/product.dart';
 
 class IsiDaftarProduk extends StatelessWidget {
   const IsiDaftarProduk({

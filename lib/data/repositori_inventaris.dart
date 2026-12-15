@@ -1,6 +1,6 @@
-import '../model/Category.dart';
-import '../model/Product.dart';
-import '../model/Supplier.dart';
+import '../model/category.dart';
+import '../model/product.dart';
+import '../model/supplier.dart';
 import '../model/stock_transaction.dart';
 
 /// Kontrak Repository (ViewModel hanya bergantung pada interface ini).
