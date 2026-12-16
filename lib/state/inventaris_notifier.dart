@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import '../data/repositori_inventaris.dart';
 import '../model/category.dart';
 import '../model/product.dart';
-import '../model/stockTransaction.dart';
+import '../model/stock_transaction.dart';
 import '../model/supplier.dart';
 
 class InventarisNotifier extends ChangeNotifier {
