@@ -17,7 +17,6 @@ class InventarisNotifier extends ChangeNotifier {
   String? _pesanGagal;
   String? _pesanSukses;
 
-  String _kataKunci = '';
   String _filterKategoriId = '';
 
   List<Product> _produk = [];
@@ -39,12 +38,7 @@ class InventarisNotifier extends ChangeNotifier {
 
   List<Product> get produkTersaring {
     return _produk.where((p) {
-      final cocokKategori =
-          _filterKategoriId.isEmpty || p.categoryId == _filterKategoriId;
-      final kueri = _kataKunci.toLowerCase();
-      final cocokTeks =
-          kueri.isEmpty || p.name.toLowerCase().contains(kueri);
-      return cocokKategori && cocokTeks;
+      return _filterKategoriId.isEmpty || p.categoryId == _filterKategoriId;
     }).toList();
   }
 
@@ -61,11 +55,6 @@ class InventarisNotifier extends ChangeNotifier {
   String namaProduk(String productId) {
     final cocok = _produk.where((p) => p.id == productId);
     return cocok.isEmpty ? 'Produk Dihapus' : cocok.first.name;
-  }
-
-  void ubahPencarian(String nilai) {
-    _kataKunci = nilai;
-    notifyListeners();
   }
 
   void ubahFilterKategori(String categoryId) {

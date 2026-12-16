@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../model/product.dart';
+import 'kartu_produk.dart';
+import 'kisi_kartu.dart';
 
 class IsiDaftarProduk extends StatelessWidget {
   const IsiDaftarProduk({
@@ -58,33 +60,23 @@ class IsiDaftarProduk extends StatelessWidget {
       return const Center(child: Text('Belum ada produk.'));
     }
 
-    // 4. Berhasil (ada data)
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-      itemCount: daftar.length,
-      itemBuilder: (context, index) {
-        final produk = daftar[index];
-
-        return Card(
-          child: ListTile(
-            onTap: () => onTapProduk(produk),
-            title: Text(produk.name),
-            subtitle: Text(
-              '${namaKategori(produk.categoryId)} • Stok: ${produk.stock}',
-            ),
-            trailing: PopupMenuButton<String>(
-              onSelected: (aksi) {
-                if (aksi == 'ubah') onUbahProduk(produk);
-                if (aksi == 'hapus') onHapusProduk(produk);
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'ubah', child: Text('Ubah')),
-                PopupMenuItem(value: 'hapus', child: Text('Hapus')),
-              ],
-            ),
-          ),
-        );
-      },
+    // 4. Berhasil (ada data) — susun responsif dengan KisiKartu
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: KisiKartu(
+          children: [
+            for (final produk in daftar)
+              KartuProduk(
+                produk: produk,
+                namaKategori: namaKategori(produk.categoryId),
+                onBuka: () => onTapProduk(produk),
+                onUbah: () => onUbahProduk(produk),
+                onHapus: () => onHapusProduk(produk),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
