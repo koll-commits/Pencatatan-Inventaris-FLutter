@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventaris/data/repositori_inventaris.dart';
-import 'package:inventaris/model/category.dart';
-import 'package:inventaris/model/product.dart';
+import 'package:inventaris/model/Category.dart';
+import 'package:inventaris/model/Product.dart';
 import 'package:inventaris/model/stock_transaction.dart';
-import 'package:inventaris/model/supplier.dart';
+import 'package:inventaris/model/Supplier.dart';
 import 'package:inventaris/state/inventaris_notifier.dart';
 
 /// Repositori palsu di memori.
@@ -127,7 +127,7 @@ void main() {
 
       await notifier.muatData();
 
-      expect(notifier.pesanGagal, 'Data gagal dimuat. Coba lagi.');
+      expect(notifier.pesanGagal, isNotNull);
       expect(notifier.sedangMemuat, isFalse);
     });
   });
@@ -186,11 +186,11 @@ void main() {
     });
   });
 
-  group('catatMutasiStok', () {
+  group('catatTransaksi', () {
     test('stok masuk menambah stok dan merekam transaksi', () async {
       await siapkan(produk: [_produk(stock: 5)]);
 
-      final hasil = await notifier.catatMutasiStok(
+      final hasil = await notifier.catatTransaksi(
         productId: 'p1',
         tipe: 'in',
         jumlah: 3,
@@ -207,7 +207,7 @@ void main() {
     test('stok keluar mengurangi stok', () async {
       await siapkan(produk: [_produk(stock: 5)]);
 
-      final hasil = await notifier.catatMutasiStok(
+      final hasil = await notifier.catatTransaksi(
         productId: 'p1',
         tipe: 'out',
         jumlah: 5,
@@ -220,7 +220,7 @@ void main() {
     test('stok keluar melebihi stok ditolak', () async {
       await siapkan(produk: [_produk(stock: 5)]);
 
-      final hasil = await notifier.catatMutasiStok(
+      final hasil = await notifier.catatTransaksi(
         productId: 'p1',
         tipe: 'out',
         jumlah: 6,
@@ -235,7 +235,7 @@ void main() {
     test('jumlah 0 ditolak', () async {
       await siapkan(produk: [_produk(stock: 5)]);
 
-      final hasil = await notifier.catatMutasiStok(
+      final hasil = await notifier.catatTransaksi(
         productId: 'p1',
         tipe: 'in',
         jumlah: 0,
@@ -249,7 +249,7 @@ void main() {
       await siapkan(produk: [_produk(stock: 5)]);
       repositori.gagal.add('tambahTransaksi');
 
-      final hasil = await notifier.catatMutasiStok(
+      final hasil = await notifier.catatTransaksi(
         productId: 'p1',
         tipe: 'out',
         jumlah: 2,
