@@ -11,7 +11,8 @@
 ## [Nama Anggota 2] – Peran ViewModel
 | No | Tanggal | Tools AI | Prompt (ringkas) | Hasil dipakai? | Perubahan yang saya lakukan & alasannya |
 |----|---------|----------|------------------|----------------|------------------------------------------|
-| 1 | ... | ... | ... | ... | ... |
+| 1 | 19-12 | Gemini (Antigravity) | Review `InventarisNotifier` dan cari bagian yang bermasalah terhadap View dan Repository | Ya (Referensi) | Digunakan untuk menemukan masalah di ViewModel: `pesanGagal` dipakai View sebagai penanda gagal memuat data tetapi juga terisi oleh galat aksi (nama < 3 karakter, stok tidak cukup), mutasi stok tidak atomik, dan ID transaksi bisa bentrok. |
+| 2 | 19-12 | Gemini (Antigravity) | Perbaiki `inventaris_notifier.dart` agar sesuai dengan View dan file lain tanpa mengubah file lain | Sebagian | Memisahkan `pesanGagal` (gagal memuat) dari `pesanAksiGagal` (galat aksi), menambah rollback stok jika `tambahTransaksi` gagal, membuat ID transaksi unik, memakai `_sedangMenyimpan` di semua aksi, serta menambah validasi di `ubahProduk` dan `catatTransaksi`. Cek pemakaian pemasok tidak dipakai karena model `Product` tidak punya `supplierId`. |
 
 ## [Nama Anggota 3] – Peran Model & Data
 | No | Tanggal | Tools AI | Prompt (ringkas) | Hasil dipakai? | Perubahan yang saya lakukan & alasannya |
