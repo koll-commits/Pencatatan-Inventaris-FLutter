@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventaris/data/repositori_inventaris.dart';
-import 'package:inventaris/model/Category.dart';
-import 'package:inventaris/model/Product.dart';
+import 'package:inventaris/model/category.dart';
+import 'package:inventaris/model/product.dart';
 import 'package:inventaris/model/stock_transaction.dart';
-import 'package:inventaris/model/Supplier.dart';
+import 'package:inventaris/model/supplier.dart';
 import 'package:inventaris/state/inventaris_notifier.dart';
 
-/// Repositori palsu di memori.
-/// [gagal] memaksa method tertentu melempar error.
+
+
 class _FakeRepositori implements RepositoriInventaris {
   final List<Product> dataProduk = [];
   final List<Category> dataKategori = [];
@@ -147,7 +147,8 @@ void main() {
       final hasil = await notifier.tambahProduk(_produk(name: ' ab '));
 
       expect(hasil, isFalse);
-      expect(notifier.pesanGagal, 'Nama barang minimal 3 karakter.');
+      expect(notifier.pesanAksiGagal, 'Nama barang minimal 3 karakter.');
+      expect(notifier.pesanGagal, isNull);
       expect(notifier.produk, isEmpty);
       expect(repositori.dataProduk, isEmpty);
     });
@@ -159,7 +160,8 @@ void main() {
 
       expect(hasil, isFalse);
       expect(notifier.produk, isEmpty);
-      expect(notifier.pesanGagal, isNotNull);
+      expect(notifier.pesanAksiGagal, isNotNull);
+      expect(notifier.pesanGagal, isNull);
       expect(notifier.sedangMenyimpan, isFalse);
     });
 
@@ -229,7 +231,10 @@ void main() {
       expect(hasil, isFalse);
       expect(notifier.produk.single.stock, 5);
       expect(notifier.transaksi, isEmpty);
-      expect(notifier.pesanGagal, 'Stok tidak mencukupi untuk barang keluar.');
+      expect(
+        notifier.pesanAksiGagal,
+        'Stok tidak mencukupi untuk barang keluar.',
+      );
     });
 
     test('jumlah 0 ditolak', () async {
@@ -242,7 +247,7 @@ void main() {
       );
 
       expect(hasil, isFalse);
-      expect(notifier.pesanGagal, 'Jumlah mutasi harus lebih dari 0.');
+      expect(notifier.pesanAksiGagal, 'Jumlah mutasi harus lebih dari 0.');
     });
 
     test('rollback stok jika tambahTransaksi gagal', () async {
@@ -260,7 +265,7 @@ void main() {
       expect(notifier.transaksi, isEmpty);
       expect(repositori.dataProduk.single.stock, 5);
       expect(repositori.dataTransaksi, isEmpty);
-      expect(notifier.pesanGagal, 'Mutasi stok gagal disimpan.');
+      expect(notifier.pesanAksiGagal, 'Mutasi stok gagal disimpan.');
     });
   });
 
@@ -274,7 +279,10 @@ void main() {
       final hasil = await notifier.hapusKategori('k1');
 
       expect(hasil, isFalse);
-      expect(notifier.pesanGagal, 'Kategori masih dipakai oleh produk aktif.');
+      expect(
+        notifier.pesanAksiGagal,
+        'Kategori masih dipakai oleh produk aktif.',
+      );
       expect(notifier.kategori, hasLength(1));
     });
 

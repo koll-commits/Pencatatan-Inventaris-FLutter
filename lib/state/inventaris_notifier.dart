@@ -10,12 +10,23 @@ class InventarisNotifier extends ChangeNotifier {
 
   InventarisNotifier(this._repositori);
 
+  static const String tipeMasuk = 'in';
+  static const String tipeKeluar = 'out';
+
   bool _sedangMemuat = false;
   bool _sedangMenyimpan = false;
   bool _ditutup = false;
 
+  /// Hanya untuk kegagalan memuat data awal. View (daftar_produk_screen)
+  /// memakai `pesanGagal != null` sebagai penanda layar error + tombol
+  /// tambah nonaktif, jadi galat aksi TIDAK boleh disimpan di sini.
   String? _pesanGagal;
+
+  /// Galat dari aksi (simpan, ubah, hapus, mutasi stok, validasi).
+  String? _pesanAksiGagal;
   String? _pesanSukses;
+
+  int _idTerakhir = 0;
 
   String _filterKategoriId = '';
 
@@ -26,7 +37,12 @@ class InventarisNotifier extends ChangeNotifier {
 
   bool get sedangMemuat => _sedangMemuat;
   bool get sedangMenyimpan => _sedangMenyimpan;
+
+  /// Pesan gagal memuat data (dipakai view sebagai status error layar).
   String? get pesanGagal => _pesanGagal;
+
+  /// Pesan gagal dari aksi pengguna (tidak memengaruhi status layar).
+  String? get pesanAksiGagal => _pesanAksiGagal;
   String? get pesanSukses => _pesanSukses;
 
   String get filterKategoriId => _filterKategoriId;
@@ -59,16 +75,58 @@ class InventarisNotifier extends ChangeNotifier {
 
   void ubahFilterKategori(String categoryId) {
     _filterKategoriId = categoryId;
-    notifyListeners();
+    _beritahu();
   }
 
+  // ---------------------------------------------------------------------
+  // Helper internal
+  // ---------------------------------------------------------------------
+
+  /// notifyListeners yang aman setelah notifier di-dispose.
+  void _beritahu() {
+    if (!_ditutup) {
+      notifyListeners();
+    }
+  }
+
+  /// Menolak aksi baru kalau data belum siap atau sedang menyimpan.
+  bool get _sibuk => _sedangMemuat || _sedangMenyimpan;
+
+  void _mulaiAksi() {
+    _sedangMenyimpan = true;
+    _pesanAksiGagal = null;
+    _pesanSukses = null;
+    _beritahu();
+  }
+
+  void _selesaiAksi() {
+    _sedangMenyimpan = false;
+    _beritahu();
+  }
+
+  bool _tolak(String pesan) {
+    _pesanAksiGagal = pesan;
+    _pesanSukses = null;
+    _beritahu();
+    return false;
+  }
+
+  /// ID unik, naik terus, walau dibuat dalam milidetik yang sama.
+  String _buatId() {
+    final sekarang = DateTime.now().microsecondsSinceEpoch;
+    _idTerakhir = sekarang > _idTerakhir ? sekarang : _idTerakhir + 1;
+    return _idTerakhir.toString();
+  }
+
+  // ---------------------------------------------------------------------
   // 1. Muat Data Awal
+  // ---------------------------------------------------------------------
   Future<void> muatData() async {
     if (_sedangMemuat) return;
 
     _sedangMemuat = true;
     _pesanGagal = null;
-    notifyListeners();
+    _beritahu();
 
     try {
       final hasilProduk = await _repositori.ambilSemuaProduk();
@@ -84,28 +142,22 @@ class InventarisNotifier extends ChangeNotifier {
       _pesanGagal = 'Gagal memuat data inventaris.';
     } finally {
       _sedangMemuat = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _beritahu();
     }
   }
 
+  // ---------------------------------------------------------------------
   // 2. CRUD Produk
+  // ---------------------------------------------------------------------
   Future<bool> tambahProduk(Product baru) async {
-    if (_sedangMenyimpan) return false;
+    if (_sibuk) return false;
 
     final namaBersih = baru.name.trim();
     if (namaBersih.length < 3) {
-      _pesanGagal = 'Nama barang minimal 3 karakter.';
-      _pesanSukses = null;
-      notifyListeners();
-      return false;
+      return _tolak('Nama barang minimal 3 karakter.');
     }
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    _mulaiAksi();
 
     try {
       final itemValid = baru.copyWith(name: namaBersih);
@@ -115,53 +167,49 @@ class InventarisNotifier extends ChangeNotifier {
       _pesanSukses = 'Barang "$namaBersih" berhasil disimpan.';
       return true;
     } on Object {
-      _pesanGagal = 'Barang gagal disimpan. Coba lagi.';
+      _pesanAksiGagal = 'Barang gagal disimpan. Coba lagi.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
   Future<bool> ubahProduk(Product diperbarui) async {
-    if (_sedangMenyimpan) return false;
+    if (_sibuk) return false;
 
     final indeks = _produk.indexWhere((p) => p.id == diperbarui.id);
-    if (indeks == -1) return false;
+    if (indeks == -1) {
+      return _tolak('Barang tidak ditemukan.');
+    }
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    final namaBersih = diperbarui.name.trim();
+    if (namaBersih.length < 3) {
+      return _tolak('Nama barang minimal 3 karakter.');
+    }
+
+    _mulaiAksi();
 
     try {
-      await _repositori.ubahProduk(diperbarui);
+      final itemValid = diperbarui.copyWith(name: namaBersih);
+      await _repositori.ubahProduk(itemValid);
 
       final daftarBaru = List<Product>.from(_produk);
-      daftarBaru[indeks] = diperbarui;
+      daftarBaru[indeks] = itemValid;
       _produk = daftarBaru;
       _pesanSukses = 'Data barang berhasil diperbarui.';
       return true;
     } on Object {
-      _pesanGagal = 'Perubahan gagal disimpan. Coba lagi.';
+      _pesanAksiGagal = 'Perubahan gagal disimpan. Coba lagi.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
   Future<bool> hapusProduk(String id) async {
-    if (_sedangMenyimpan) return false;
+    if (_sibuk) return false;
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    _mulaiAksi();
 
     try {
       await _repositori.hapusProduk(id);
@@ -170,156 +218,173 @@ class InventarisNotifier extends ChangeNotifier {
       _pesanSukses = 'Barang berhasil dihapus.';
       return true;
     } on Object {
-      _pesanGagal = 'Barang gagal dihapus.';
+      _pesanAksiGagal = 'Barang gagal dihapus.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
+  // ---------------------------------------------------------------------
   // 3. Mutasi Stok (Barang Masuk / Keluar) + Rekam StockTransaction
+  // ---------------------------------------------------------------------
   Future<bool> catatTransaksi({
     required String productId,
     required String tipe, // 'in' atau 'out'
     required int jumlah,
   }) async {
-    if (_sedangMenyimpan) return false;
+    if (_sibuk) return false;
+
+    if (tipe != tipeMasuk && tipe != tipeKeluar) {
+      return _tolak('Jenis mutasi tidak dikenal.');
+    }
+    if (jumlah <= 0) {
+      return _tolak('Jumlah mutasi harus lebih dari 0.');
+    }
 
     final indeks = _produk.indexWhere((p) => p.id == productId);
-    if (indeks == -1 || jumlah <= 0) {
-      _pesanGagal = 'Jumlah mutasi harus lebih dari 0.';
-      notifyListeners();
-      return false;
+    if (indeks == -1) {
+      return _tolak('Barang tidak ditemukan.');
     }
 
     final lama = _produk[indeks];
-    final stokBaru = tipe == 'in' ? lama.stock + jumlah : lama.stock - jumlah;
+    final stokBaru = tipe == tipeMasuk ? lama.stock + jumlah : lama.stock - jumlah;
     if (stokBaru < 0) {
-      _pesanGagal = 'Stok tidak mencukupi untuk barang keluar.';
-      notifyListeners();
-      return false;
+      return _tolak('Stok tidak mencukupi untuk barang keluar.');
     }
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    _mulaiAksi();
+
+    final produkTerbaru = lama.copyWith(stock: stokBaru);
+    final mutasi = StockTransaction(
+      id: _buatId(),
+      productId: productId,
+      type: tipe,
+      quantity: jumlah,
+      createdAt: DateTime.now(),
+    );
 
     try {
-      final produkTerbaru = lama.copyWith(stock: stokBaru);
-      final mutasi = StockTransaction(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        productId: productId,
-        type: tipe,
-        quantity: jumlah,
-        createdAt: DateTime.now(),
-      );
-
       await _repositori.ubahProduk(produkTerbaru);
-      await _repositori.tambahTransaksi(mutasi);
+
+      try {
+        await _repositori.tambahTransaksi(mutasi);
+      } on Object {
+        // Jaga konsistensi: kembalikan stok lama kalau riwayat gagal disimpan.
+        try {
+          await _repositori.ubahProduk(lama);
+        } on Object {
+          // Pemulihan gagal; data akan disinkronkan lagi saat muatData.
+        }
+        rethrow;
+      }
 
       final daftarProdukBaru = List<Product>.from(_produk);
       daftarProdukBaru[indeks] = produkTerbaru;
       _produk = daftarProdukBaru;
       _transaksi = [mutasi, ..._transaksi];
-      _pesanSukses = tipe == 'in'
+      _pesanSukses = tipe == tipeMasuk
           ? 'Stok masuk (+$jumlah) tercatat.'
           : 'Stok keluar (-$jumlah) tercatat.';
       return true;
     } on Object {
-      _pesanGagal = 'Mutasi stok gagal disimpan.';
+      _pesanAksiGagal = 'Mutasi stok gagal disimpan.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
+  // ---------------------------------------------------------------------
   // 4. Master Kategori & Pemasok
+  // ---------------------------------------------------------------------
   Future<bool> tambahKategori(Category baru) async {
-    if (_sedangMenyimpan || baru.name.trim().isEmpty) return false;
+    if (_sibuk) return false;
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    final namaBersih = baru.name.trim();
+    if (namaBersih.isEmpty) {
+      return _tolak('Nama kategori tidak boleh kosong.');
+    }
+
+    _mulaiAksi();
 
     try {
-      final itemValid = baru.copyWith(name: baru.name.trim());
+      final itemValid = baru.copyWith(name: namaBersih);
       await _repositori.tambahKategori(itemValid);
       _kategori = [..._kategori, itemValid];
       _pesanSukses = 'Kategori berhasil ditambahkan.';
       return true;
     } on Object {
-      _pesanGagal = 'Gagal menambah kategori.';
+      _pesanAksiGagal = 'Gagal menambah kategori.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
   Future<bool> hapusKategori(String id) async {
+    if (_sibuk) return false;
+
     if (_produk.any((p) => p.categoryId == id)) {
-      _pesanGagal = 'Kategori masih dipakai oleh produk aktif.';
-      notifyListeners();
-      return false;
+      return _tolak('Kategori masih dipakai oleh produk aktif.');
     }
+
+    _mulaiAksi();
 
     try {
       await _repositori.hapusKategori(id);
       _kategori = _kategori.where((c) => c.id != id).toList();
-      notifyListeners();
+      _pesanSukses = 'Kategori berhasil dihapus.';
       return true;
     } on Object {
-      _pesanGagal = 'Gagal menghapus kategori.';
-      notifyListeners();
+      _pesanAksiGagal = 'Gagal menghapus kategori.';
       return false;
+    } finally {
+      _selesaiAksi();
     }
   }
 
   Future<bool> tambahPemasok(Supplier baru) async {
-    if (_sedangMenyimpan || baru.name.trim().isEmpty) return false;
+    if (_sibuk) return false;
 
-    _sedangMenyimpan = true;
-    _pesanGagal = null;
-    _pesanSukses = null;
-    notifyListeners();
+    final namaBersih = baru.name.trim();
+    if (namaBersih.isEmpty) {
+      return _tolak('Nama pemasok tidak boleh kosong.');
+    }
+
+    _mulaiAksi();
 
     try {
-      final itemValid = baru.copyWith(name: baru.name.trim());
+      final itemValid = baru.copyWith(name: namaBersih);
       await _repositori.tambahPemasok(itemValid);
       _pemasok = [..._pemasok, itemValid];
       _pesanSukses = 'Pemasok berhasil ditambahkan.';
       return true;
     } on Object {
-      _pesanGagal = 'Gagal menambah pemasok.';
+      _pesanAksiGagal = 'Gagal menambah pemasok.';
       return false;
     } finally {
-      _sedangMenyimpan = false;
-      if (!_ditutup) {
-        notifyListeners();
-      }
+      _selesaiAksi();
     }
   }
 
+  /// Model [Product] tidak punya supplierId, jadi tidak ada relasi yang perlu
+  /// dicek sebelum pemasok dihapus.
   Future<bool> hapusPemasok(String id) async {
+    if (_sibuk) return false;
+
+    _mulaiAksi();
+
     try {
       await _repositori.hapusPemasok(id);
       _pemasok = _pemasok.where((s) => s.id != id).toList();
-      notifyListeners();
+      _pesanSukses = 'Pemasok berhasil dihapus.';
       return true;
     } on Object {
-      _pesanGagal = 'Gagal menghapus pemasok.';
-      notifyListeners();
+      _pesanAksiGagal = 'Gagal menghapus pemasok.';
       return false;
+    } finally {
+      _selesaiAksi();
     }
   }
 
