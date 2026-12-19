@@ -1,9 +1,9 @@
 import '../model/category.dart';
 import '../model/product.dart';
-import '../model/supplier.dart';
 import '../model/stock_transaction.dart';
+import '../model/supplier.dart';
 
-/// Kontrak Repository (ViewModel hanya bergantung pada interface ini).
+/// Kontrak Repositori inventaris.
 abstract interface class RepositoriInventaris {
   // Produk
   Future<List<Product>> ambilSemuaProduk();
@@ -21,7 +21,7 @@ abstract interface class RepositoriInventaris {
   Future<void> tambahPemasok(Supplier pemasok);
   Future<void> hapusPemasok(String id);
 
-  // Transaksi Stok
+  // Transaksi stok
   Future<List<StockTransaction>> ambilSemuaTransaksi();
   Future<void> tambahTransaksi(StockTransaction transaksi);
 }
